@@ -188,7 +188,7 @@ const REG = [
   { name: '소금바람 해안', sub: '원정대 상륙 지점', c: [0, -725], ground: '#c8b37a', alt: '#6b8540', cliff: '#776e62', fol: '#3c7a28', acc: '#5fe8ff', fog: '#a8c6da', fd: 1 },
   { name: '속삭이는 숲', sub: '빛나는 균사가 뒤덮은 고목의 숲', c: [-625, -100], ground: '#3b5524', alt: '#52692c', cliff: '#5d584c', fol: '#1d4a1c', acc: '#7dff9a', fog: '#7f9d82', fd: 1.9 },
   { name: '붉은 협곡', sub: '바람이 깎아낸 계단식 대지', c: [625, -75], ground: '#a8683f', alt: '#c4935f', cliff: '#8a4528', fol: '#6b7430', acc: '#ffa040', fog: '#d9ab84', fd: .8 },
-  { name: '서리 고원', sub: '만년설 아래 잠든 고대의 탑', c: [0, 675], ground: '#e6ebf2', alt: '#c9d3df', cliff: '#5b616c', fol: '#1f3a2c', acc: '#9fd6ff', fog: '#d4dceb', fd: 1.5 },
+  { name: '서리 고원', sub: '만년설 아래 잠든 고대의 탑', c: [0, 675], ground: '#cdd5df', alt: '#aeb8c4', cliff: '#5b616c', fol: '#1f3a2c', acc: '#9fd6ff', fog: '#d4dceb', fd: 1.5 },
   { name: '잿불 칼데라', sub: '섬의 심장, 꺼지지 않는 불', c: [0, 75], ground: '#4a4541', alt: '#24201f', cliff: '#2b2524', fol: '#2c2624', acc: '#ff7a2a', fog: '#8f5a46', fd: 2.2 }
 ];
 const CAT = { F: '식물', A: '동물', M: '광물', R: '유적', L: '지형', P: '현상', B: '수호자' };
@@ -569,7 +569,7 @@ function setupPost() {
     const rt = gl2 && THREE.WebGLMultisampleRenderTarget ? new THREE.WebGLMultisampleRenderTarget(size.x, size.y, opts) : new THREE.WebGLRenderTarget(size.x, size.y, opts);
     composer = new THREE.EffectComposer(renderer, rt);
     composer.addPass(new THREE.RenderPass(scene, camera));
-    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .45, .55, fl ? 1.15 : .85);
+    bloom = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .32, .5, fl ? 2.2 : .92);
     composer.addPass(bloom);
     finalPass = new THREE.ShaderPass(FINAL); composer.addPass(finalPass);
     renderer.toneMapping = THREE.NoToneMapping; renderer.outputEncoding = THREE.LinearEncoding;
@@ -675,7 +675,9 @@ float gust=.55+.45*sin(uTime*.35+wp.x*.004+wp.y*.003);
 transformed.x+=sin(uTime*1.7+wp.x*.08+wp.y*.05+position.y*.6)*wk*gust;
 transformed.z+=cos(uTime*1.3+wp.x*.05-wp.y*.07+position.y*.5)*wk*.7*gust;`);
   };
-  m.customProgramCacheKey = () => 'wind' + amp + base + radial;
+  const ob = m.onBeforeCompile;
+  m.onBeforeCompile = sh => { ob(sh); if (m.side === THREE.DoubleSide) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal = normal * ( float( gl_FrontFacing ) * 2.0 - 1.0 );\n#endif'); };
+  m.customProgramCacheKey = () => 'wind' + amp + base + radial + m.side;
   return m;
 }
 const vcMat = (o = {}) => new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: .85, metalness: 0 }, o));
@@ -690,6 +692,7 @@ const addEx = (x, z, r) => excl.push([x, z, r * r]);
 const excluded = (x, z) => excl.some(e => (x - e[0]) ** 2 + (z - e[1]) ** 2 < e[2]);
 function addTrunk(x, z, r) { const k = Math.floor(x / 20) + ',' + Math.floor(z / 20); if (!trunks.has(k)) trunks.set(k, []); trunks.get(k).push([x, z, r]); }
 const GD = new Float32Array(G1 * G1), GC = new Float32Array(G1 * G1 * 3), SOFT = new Float32Array(G1 * G1);
+function clearGrass(x, z, r) { for (let iz = Math.floor((z - r + HALF) / STEP); iz <= Math.ceil((z + r + HALF) / STEP); iz++) for (let ix = Math.floor((x - r + HALF) / STEP); ix <= Math.ceil((x + r + HALF) / STEP); ix++) { if (ix < 0 || iz < 0 || ix > SEG || iz > SEG) continue; const d = Math.hypot(ix * STEP - HALF - x, iz * STEP - HALF - z); if (d < r) GD[iz * G1 + ix] *= d / r * .5; } }
 const gridIdx = (x, z) => clamp(Math.round((z + HALF) / STEP), 0, SEG) * G1 + clamp(Math.round((x + HALF) / STEP), 0, SEG);
 
 // ---------- terrain
@@ -755,15 +758,15 @@ function trunkGeo(h, r0, r1, color, seg = 9) {
 }
 function pineGeo(snow) {
   const parts = [];
-  for (let t = 0; t < 5; t++) { const r = 2.7 * (1 - t * .17), h = 3 * (1 - t * .08), y = 2.6 + t * 1.85; const c = new THREE.ConeGeometry(r, h, 13, 3); c.translate(0, y + h / 2, 0); parts.push(c); }
+  for (let t = 0; t < 8; t++) { const r = 2.8 * (1 - t * .11), h = 2.2 * (1 - t * .05), y = 2.4 + t * 1.25; const c = new THREE.ConeGeometry(r, h, 18, 3); c.translate(0, y + h / 2, 0); parts.push(c); }
   const g = merge(parts);
-  warp(g, v => { const rr = Math.hypot(v.x, v.z); if (rr > .05) { const a = Math.atan2(v.z, v.x), k = 1 + .2 * noise(a * 2.5 + v.y * .7, v.y * .9) + .1 * Math.sin(a * 9 + v.y * 3); v.x *= k; v.z *= k; v.y -= rr * .14 * (.5 + .5 * Math.sin(a * 7)); } });
-  const out = smoothNormals(g), dk = C('#18301c'), lt = C('#3e6b39'), sn = C('#eef3f8');
+  warp(g, v => { const rr = Math.hypot(v.x, v.z); if (rr > .05) { const a = Math.atan2(v.z, v.x), k = 1 + .26 * noise(a * 3 + v.y * .7, v.y * 1.3) + .16 * Math.abs(Math.sin(a * 6 + v.y * 2)); v.x *= k; v.z *= k; v.y -= rr * .22 * (.4 + .6 * Math.abs(Math.sin(a * 5 + v.y))); } });
+  const out = smoothNormals(g), dk = C('#18301c'), lt = C('#3e6b39'), sn = C('#d3dbe4');
   return paint(out, (c, x, y, z, ny) => { const t = clamp(Math.hypot(x, z) / 2.7, 0, 1); c.copy(dk).lerp(lt, t * .85 + .1 * noise(x * .7, y)); if (snow && ny > .2) c.lerp(sn, clamp((ny - .2) * 2.4, 0, 1)); c.multiplyScalar(.7 + .3 * clamp((y - 2) / 9, 0, 1)); });
 }
 function oakGeo() {
   const parts = [], r = seeded(77);
-  for (let i = 0; i < 9; i++) { const s = 1.5 + r() * 1.3, ic = new THREE.IcosahedronGeometry(s, 2); warp(nonIdx(ic), v => v.multiplyScalar(1 + .22 * n3(v.x, v.y, v.z, 1.4) + .1 * n3(v.x, v.y, v.z, 4.5, 9))); const a = r() * TAU, d = i ? 1.4 + r() * 1.4 : 0; ic.translate(Math.cos(a) * d, 7.2 + r() * 2 + (i ? 0 : .8), Math.sin(a) * d); parts.push(ic); }
+  for (let i = 0; i < 18; i++) { const s = .9 + r() * .9, ic = new THREE.IcosahedronGeometry(s, 2); warp(nonIdx(ic), v => v.multiplyScalar(1 + .28 * n3(v.x, v.y, v.z, 2.2) + .18 * n3(v.x, v.y, v.z, 7, 9))); const a = r() * TAU, d = i ? 1 + r() * 2.2 : 0, yy = 6.6 + r() * 3.2; ic.translate(Math.cos(a) * d * (1.1 - (yy - 6.6) / 6), yy, Math.sin(a) * d * (1.1 - (yy - 6.6) / 6)); parts.push(ic); }
   const g = smoothNormals(merge(parts)), dk = C('#1f3d1a'), lt = C('#5a8a36');
   return paint(g, (c, x, y, z, ny) => { c.copy(dk).lerp(lt, clamp(ny * .5 + .45 + .2 * noise(x * .5, z * .5 + y), 0, 1)); });
 }
@@ -842,7 +845,7 @@ function buildFoliage() {
   const G = {
     pineT: trunkGeo(8, .34, .16, '#4f3a26'), pine: pineGeo(false), pineS: pineGeo(true), oakT: trunkGeo(7.5, .45, .28, '#54402c'), oak: oakGeo(),
     palmT: palmGeo(), frond: frondGeo(), fern: fernGeo(), cactus: cactusGeo(), hoodoo: hoodooGeo(), dead: deadTreeGeo(),
-    rockS: rockGeo(1, '#9d978b'), rockF: rockGeo(2, '#6f7064', '#4f6a2c', .5), rockC: rockGeo(3, '#a4583a'), rockR: rockGeo(4, '#6c727c', '#eef3f8', .35), rockK: rockGeo(5, '#3e3835'),
+    rockS: rockGeo(1, '#9d978b'), rockF: rockGeo(2, '#6f7064', '#4f6a2c', .5), rockC: rockGeo(3, '#a4583a'), rockR: rockGeo(4, '#6c727c', '#d3dbe4', .35), rockK: rockGeo(5, '#3e3835'),
     ice: spikeGeo('#bfe6ff'), obs: spikeGeo('#151318'), bush: bushGeo('#7d7a3e'), stem: shroomGeo(), cap: capGeo()
   };
   // [region, density/km2, scaleMin, scaleMax, minNormalY, minHeight, [[geo, material, collisionRadius]]]
@@ -901,8 +904,8 @@ function buildFoliage() {
 // ---------- grass (instanced blades streamed around the player)
 const GRASS = { max: 44000, mesh: null, cx: 1e9, cz: 1e9 };
 function initGrass() {
-  const g = blade(1, .085, .45, 4); g.computeVertexNormals(); upNormals(g, .85);
-  paint(g, (c, x, y) => c.setScalar(.35 + .75 * y));
+  const g = blade(1, .06, .5, 4); g.computeVertexNormals(); upNormals(g, .9);
+  paint(g, (c, x, y) => c.setScalar(.5 + .6 * y));
   const m = windify(vcMat({ roughness: .8, side: THREE.DoubleSide }), .3, 0);
   const im = new THREE.InstancedMesh(g, m, GRASS.max);
   im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(GRASS.max * 3), 3);
@@ -910,7 +913,7 @@ function initGrass() {
   scene.add(im); GRASS.mesh = im;
 }
 function rebuildGrass(px, pz) {
-  const im = GRASS.mesh, R = 26 + 22 * Q.grass, sp = .4 / Math.sqrt(Q.grass), arr = im.instanceMatrix.array, ca = im.instanceColor.array;
+  const im = GRASS.mesh, R = 26 + 22 * Q.grass, sp = .33 / Math.sqrt(Q.grass), arr = im.instanceMatrix.array, ca = im.instanceColor.array;
   let n = 0;
   const x0 = Math.floor((px - R) / sp), x1 = Math.ceil((px + R) / sp), z0 = Math.floor((pz - R) / sp), z1 = Math.ceil((pz + R) / sp);
   for (let iz = z0; iz <= z1 && n < GRASS.max; iz++) for (let ix = x0; ix <= x1; ix++) {
@@ -920,7 +923,7 @@ function rebuildGrass(px, pz) {
     const gi = gridIdx(x, z), dens = GD[gi];
     if (hash2(ix * 1.7, iz * 2.3) > dens) continue;
     if (n >= GRASS.max) break;
-    const fade = ss(R, R * .72, Math.sqrt(d2)), hh = (.3 + .55 * hash2(ix * 3.1, iz * .7)) * fade * (.6 + .5 * dens), ww = .9 + .6 * h2;
+    const fade = ss(R, R * .72, Math.sqrt(d2)), hh = (.22 + .42 * hash2(ix * 3.1, iz * .7)) * fade * (.6 + .5 * dens), ww = .9 + .6 * h2;
     const a = h1 * TAU * 7, co = Math.cos(a), si = Math.sin(a), o = n * 16;
     arr[o] = co * ww; arr[o + 1] = 0; arr[o + 2] = -si * ww; arr[o + 3] = 0;
     arr[o + 4] = (h2 - .5) * .25 * hh; arr[o + 5] = hh; arr[o + 6] = (h1 - .5) * .25 * hh; arr[o + 7] = 0;
@@ -1172,6 +1175,8 @@ function buildDiscoverable(e) {
   }
   const g = new THREE.Group(); g.position.set(x, heightAt(x, z) - .05, z); g.rotation.y = rnd() * TAU; scene.add(g); g.updateMatrixWorld(true);
   ({ F: buildFlora, A: buildFauna, M: buildMineral, R: buildRuin, L: buildLandmark, P: buildPhenomenon })[e.cat](g, e, R, rnd);
+  if (e.cat === 'F' || e.cat === 'M') g.scale.setScalar(1.45); if (e.cat === 'A') g.userData.animal.scale.setScalar(1.35);
+  clearGrass(x, z, e.cat === 'L' ? 9 : e.cat === 'R' ? 5 : 2.8);
   const s = glowSprite(R.acc, e.cat === 'L' ? 4 : 1.8, 1.4); s.position.y = e.cat === 'L' ? 2 : 1.1; g.add(s);
   const d = { e, x, z, g, sprite: s, range: e.cat === 'L' ? 22 : e.cat === 'P' ? 12 : e.cat === 'R' ? 9 : 6.5 };
   discoverables.push(d); addEx(x, z, e.cat === 'L' ? 16 : e.cat === 'R' ? 9 : 6);
@@ -2042,7 +2047,7 @@ function buildBosses() { for (const b of BOSS) { if (bossDown(b.id)) continue; b
 
 function buildWorld() {
   buildTerrain();
-  CAMPS.forEach(c => addEx(c.x, c.z, c.main ? 22 : 12)); BOSS.forEach(b => addEx(b.x, b.z, 26));
+  CAMPS.forEach(c => { addEx(c.x, c.z, c.main ? 22 : 12); clearGrass(c.x, c.z, c.main ? 16 : 6); }); BOSS.forEach(b => addEx(b.x, b.z, 26));
   initPrints();
   J.filter(e => e.cat !== 'B').forEach(buildDiscoverable);
   buildFoliage(); CAMPS.forEach(buildCamp); buildPlayer(); buildMonsters(); buildBosses(); buildMapBase(); initGrass();
