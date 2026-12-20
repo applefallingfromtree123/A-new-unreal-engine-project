@@ -786,7 +786,7 @@ function leafTexture() {
 function tube(a, b, r0, r1, seg) {
   const len = a.distanceTo(b) * 1.04, g = new THREE.CylinderGeometry(r1, r0, len, seg, 1, true);
   g.translate(0, len / 2, 0);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()));
+  g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize())));
   g.translate(a.x, a.y, a.z); return g;
 }
 function broadleafGeo(seed) {
