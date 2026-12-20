@@ -818,11 +818,11 @@ function broadleafGeo(seed) {
   const woodG = paint(merge(wood), (c, x, y) => c.copy(bark).lerp(barkLt, clamp(noise(x * 3, y * 2) * .6 + .4, 0, 1)).multiplyScalar(.65 + .35 * clamp(y / 3, 0, 1)));
   // leaf cards clustered around the branch tips and along the outer limbs
   const center = tips.reduce((a, t) => a.add(t), V(0, 0, 0)).multiplyScalar(1 / tips.length), crownR = Math.max(...tips.map(t => t.distanceTo(center))) + 1.2;
-  const anchors = [...tips.map(t => [t, 16]), ...mids.filter(() => r() < .5).map(m => [m, 5])];
+  const anchors = [...tips.map(t => [t, 21]), ...mids.filter(() => r() < .55).map(m => [m, 6])];
   let n = 0; anchors.forEach(a => n += a[1]);
   const pos = new Float32Array(n * 18), nor = new Float32Array(n * 18), col = new Float32Array(n * 18), uv = new Float32Array(n * 12);
   const q = new THREE.Quaternion(), e = new THREE.Euler(), corners = [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, -.5], [.5, .5], [-.5, .5]], uvs = [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]];
-  const dark = C('#506a3a'), light = C('#e8f0c8'), cv = new THREE.Color();
+  const dark = C('#4a6236'), light = C('#b8cc8c'), cv = new THREE.Color();
   let o = 0;
   for (const [a, cnt] of anchors) for (let k = 0; k < cnt; k++) {
     const off = V(r() - .5, r() - .35, r() - .5).normalize().multiplyScalar(Math.cbrt(r()) * 1.35);
